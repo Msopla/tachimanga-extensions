@@ -11,7 +11,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
 import java.net.URLEncoder
 
 class ManhwaShot : HttpSource() {
@@ -52,11 +51,48 @@ class ManhwaShot : HttpSource() {
 
     // ===== Serie y capítulos =====
 
-    override fun mangaDetailsParse(response: Response): SManga =
-        toManga(ManhwaShotParser.details(document(response))).apply { initialized = true }
+    override fun mangaDetailsParse(response: Response): SManga {
+        val html = html(response)
+        val data = InitialData.from(html)
+        if (data != null && data.page == "series") {
+            val d = data.details()
+            return SManga.create().apply {
+                url = d.url
+                title = d.title
+                thumbnail_url = d.cover
+                description = d.description
+                genre = d.genre
+                status = d.status
+                initialized = true
+            }
+        }
+        checkData(data, html, response)
+        return toManga(ManhwaShotParser.details(Jsoup.parse(html, response.request.url.toString())))
+            .apply { initialized = true }
+    }
 
     override fun chapterListParse(response: Response): List<SChapter> {
-        val html = response.body?.string() ?: throw IllegalStateException("Respuesta vacía.")
+        val html = html(response)
+        val data = InitialData.from(html)
+        if (data != null && data.page == "series") {
+            val chapters = data.chapters()
+            require(chapters.isNotEmpty()) { "No se encontraron capítulos; abre la fuente en el navegador integrado." }
+            return chapters.map { chapter ->
+                SChapter.create().apply {
+                    url = chapter.url
+                    name = "Capítulo ${chapter.number}"
+                    chapter_number = chapter.number.toFloat()
+                    date_upload = chapter.date
+                    scanlator = when (chapter.level) {
+                        "login" -> "🔒 Requiere iniciar sesión"
+                        "vip" -> "👑 Solo VIP"
+                        else -> null
+                    }
+                }
+            }
+        }
+        checkData(data, html, response)
+        // Formato anterior (HTML).
         val doc = Jsoup.parse(html, response.request.url.toString())
         // Fecha exacta de subida (mapa "dates" de la ficha); si falta, la aproximada de "hace X días".
         val dates = runCatching { ReaderData.chapterDates(html) }.getOrDefault(emptyMap())
@@ -74,7 +110,14 @@ class ManhwaShot : HttpSource() {
 
     override fun pageListParse(response: Response): List<Page> {
         val location = response.request.url.toString()
-        val html = response.body?.string() ?: throw IllegalStateException("Respuesta vacía.")
+        val html = html(response)
+
+        // Formato actual: datos del lector en el JSON initial-data.
+        val initial = InitialData.from(html)
+        if (initial != null && initial.page == "chapter") return readerPages(initial.reader())
+        checkData(initial, html, response)
+
+        // Formato anterior (HTML / datos de Next.js).
         val doc = Jsoup.parse(html, location)
 
         // 1) Capítulos libres: <img> normales, igual que en la 1.4.1.
@@ -109,6 +152,39 @@ class ManhwaShot : HttpSource() {
         throw IllegalArgumentException(NO_IMAGES)
     }
 
+    private fun readerPages(data: InitialData.Reader): List<Page> {
+        // 1) Capítulo libre: imágenes directas.
+        val images = data.images.map { ProtectedPages.absolute(baseUrl, it) }
+        if (images.isNotEmpty()) return images.mapIndexed { i, url -> Page(i, "", url) }
+
+        // 2) Páginas protegidas (usuario con sesión).
+        if ((data.pgUrls.isNotEmpty() || data.pgCount > 0) && data.postId > 0 && data.num.isNotEmpty()) {
+            val pages = if (data.pgUrls.isNotEmpty()) {
+                ProtectedPages.Urls(data.pgUrls.map { ProtectedPages.absolute(baseUrl, it) }, data.pgKey)
+            } else {
+                ProtectedPages.parseUrls(
+                    client.newCall(ProtectedPages.urlsRequest(baseUrl, headers, data.postId, data.num)).execute(),
+                    baseUrl,
+                )
+            }
+            return pages.urls.mapIndexed { i, url ->
+                Page(i, "", ProtectedPages.encode(url, ProtectedPages.Ref(data.postId, data.num, i, pages.key)))
+            }
+        }
+
+        // 3) Bloqueado.
+        if (!data.allowed || data.lockLevel.isNotEmpty()) {
+            throw IllegalArgumentException(
+                when {
+                    data.banned -> "ManhwaShot ha bloqueado tu cuenta para este capítulo."
+                    data.lockLevel == "vip" -> VIP_REQUIRED
+                    else -> ProtectedPages.LOGIN_REQUIRED
+                },
+            )
+        }
+        throw IllegalArgumentException(NO_IMAGES)
+    }
+
     override fun imageUrlParse(response: Response): String =
         throw UnsupportedOperationException("Las páginas contienen la URL de imagen.")
 
@@ -121,13 +197,40 @@ class ManhwaShot : HttpSource() {
 
     private fun get(url: String): Request = Request.Builder().url(url).headers(headers).get().build()
 
-    private fun document(response: Response): Document {
-        val body = response.body?.string() ?: throw IllegalStateException("Respuesta vacía.")
-        return Jsoup.parse(body, response.request.url.toString())
+    private fun html(response: Response): String =
+        response.body?.string() ?: throw IllegalStateException("Respuesta vacía.")
+
+    /**
+     * Si la página trae el JSON pero de otro tipo (p. ej. "not-found"), o es la
+     * verificación de Cloudflare, se avisa con un mensaje claro.
+     */
+    private fun checkData(data: InitialData?, html: String, response: Response) {
+        ManhwaShotParser.checkProtection(Jsoup.parse(html, response.request.url.toString()))
+        if (data != null) {
+            throw IllegalArgumentException(
+                "ManhwaShot devolvió una página inesperada (\"${data.page}\"). Ábrela en WebView para comprobarla.",
+            )
+        }
     }
 
     private fun parseCatalogue(response: Response): MangasPage {
-        val catalogue = ManhwaShotParser.catalogue(document(response))
+        val html = html(response)
+        val data = InitialData.from(html)
+        if (data != null && data.page == "explore") {
+            val catalogue = data.catalogue()
+            return MangasPage(
+                catalogue.items.map { item ->
+                    SManga.create().apply {
+                        url = item.url
+                        title = item.title
+                        thumbnail_url = item.cover
+                    }
+                },
+                catalogue.hasNext,
+            )
+        }
+        checkData(data, html, response)
+        val catalogue = ManhwaShotParser.catalogue(Jsoup.parse(html, response.request.url.toString()))
         return MangasPage(catalogue.mangas.map { toManga(it) }, catalogue.hasNext)
     }
 
@@ -142,5 +245,6 @@ class ManhwaShot : HttpSource() {
 
     private companion object {
         const val NO_IMAGES = "No se encontraron imágenes; revisa este capítulo en el navegador integrado."
+        const val VIP_REQUIRED = "Capítulo adelantado solo para usuarios VIP de ManhwaShot."
     }
 }
