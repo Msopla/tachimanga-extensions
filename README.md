@@ -22,15 +22,20 @@ Guías oficiales de Tachimanga: [añadir un repositorio](https://tachimanga.app/
 
 | Extensión | Página | Versión | APK |
 |---|---|---|---|
-| LectorXD | [lectorxd.com](https://lectorxd.com) | 1.4.3 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.lectorxd-v1.4.3.apk) |
-| ManhwaShot | [manhwashot.lat](https://manhwashot.lat) | 1.4.3 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.manhwashot-v1.4.3.apk) |
-| Olympus XYZ | [olympusxyz.com](https://olympusxyz.com) | 1.4.1 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.olympusxyz-v1.4.1.apk) |
+| LectorXD | [lectorxd.com](https://lectorxd.com) | 1.4.4 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.lectorxd-v1.4.4.apk) |
+| ManhwaShot | [manhwashots.com](https://manhwashots.com) | 1.4.4 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.manhwashot-v1.4.4.apk) |
+| Olympus XYZ | [olympusxyz.com](https://olympusxyz.com) | 1.4.2 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.olympusxyz-v1.4.2.apk) |
 
 ## Última actualización
 
-- **LectorXD 1.4.3:** carga la lista completa de capítulos de cada serie, aunque la página la reparta en varias páginas.
-- **ManhwaShot 1.4.3:** cada capítulo muestra su fecha real de subida (antes todos salían como "Hoy"). También lee los capítulos marcados como "gratis solo para usuarios": inicia sesión en la web desde el botón **WebView** de Tachimanga y se abrirán en la app.
-- **Olympus XYZ 1.4.1:** lee el catálogo, la búsqueda, las novedades y la lista completa de capítulos de cada serie, con su fecha y el grupo que lo tradujo.
+- **ManhwaShot 1.4.4:**
+  - la página se mudó de manhwashot.lat a **manhwashots.com** y cambió su formato; la extensión vuelve a cargar el catálogo, la búsqueda, las fichas, los capítulos (con su fecha real) y las páginas;
+  - los capítulos que piden cuenta aparecen marcados con 🔒 y los exclusivos VIP con 👑;
+  - para leer los que piden cuenta, inicia sesión en la web desde el botón **WebView**. La sesión del dominio anterior no sirve: hay que volver a entrar.
+- **LectorXD 1.4.4:** vuelven a verse las portadas del catálogo y de la búsqueda (la página cambió cómo carga las imágenes).
+- **Olympus XYZ 1.4.2:** vuelven a verse las portadas (la página empezó a entregarlas sin el dominio). Los capítulos siguen leyéndose igual.
+
+Para actualizar, en **Explorar → Extensiones** desliza hacia abajo y pulsa **Actualizar** en cada una. LectorXD y Olympus XYZ llevan una firma nueva: si Tachimanga no deja actualizarlas, desinstálalas e instálalas otra vez (la biblioteca se conserva).
 
 Si una página pide verificación de Cloudflare o iniciar sesión, ábrela con el botón **WebView** de Tachimanga, complétala y vuelve a cargar.
 

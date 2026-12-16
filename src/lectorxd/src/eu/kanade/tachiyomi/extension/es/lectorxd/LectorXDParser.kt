@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension.es.lectorxd
 
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.net.URI
@@ -38,7 +39,10 @@ internal object LectorXDParser {
             val title = link.selectFirst("h2, h3, h4, h5")?.text()?.takeIf { it.isNotBlank() }
                 ?: img.attr("alt").takeIf { it.isNotBlank() }
                 ?: return@mapNotNull null
-            Manga(path.trimEnd('/'), title, imageUrl(img))
+            // La primera <img> puede ser un relleno "data:" (carga diferida); la real
+            // está en otra <img> o dentro de <noscript>.
+            val cover = imagesWithin(link).map { imageUrl(it) }.firstOrNull { it.isNotEmpty() } ?: ""
+            Manga(path.trimEnd('/'), title, cover)
         }.distinctBy { it.url }
 
         val current = pageNumber(doc.location())
@@ -179,10 +183,23 @@ internal object LectorXDParser {
 
     fun pages(doc: Document): List<String> {
         checkProtection(doc)
-        val pages = doc.select("img[alt^=Página], img[alt^=Pagina], img[alt^=Page], #reader-container img, img[data-page]")
+        val query = "img[alt^=Página], img[alt^=Pagina], img[alt^=Page], #reader-container img, img[data-page]"
+        fun collect(images: List<Element>) = images
             .map { imageUrl(it) }
             .filter { it.startsWith("https://") || it.startsWith("http://") }
             .distinct()
+        var pages = collect(doc.select(query))
+        if (pages.isEmpty()) {
+            // Respaldo: imágenes con carga diferida cuyo src real está dentro de <noscript>.
+            pages = collect(
+                doc.select("noscript").flatMap { noscript ->
+                    val inReader = noscript.parents().any { it.id() == "reader-container" }
+                    noscriptImages(noscript).filter {
+                        inReader || it.`is`("img[alt^=Página], img[alt^=Pagina], img[alt^=Page], img[data-page]")
+                    }
+                },
+            )
+        }
         require(pages.isNotEmpty()) {
             "No se encontraron imágenes del capítulo. Abre la fuente en el navegador integrado; el lector puede haber cambiado."
         }
@@ -197,6 +214,17 @@ internal object LectorXDParser {
         require(!blocked) {
             "Cloudflare requiere abrir LectorXD en el navegador integrado de Tachimanga y completar su verificación."
         }
+    }
+
+    /** Las <img> de un elemento, incluidas las que vienen dentro de <noscript>. */
+    private fun imagesWithin(el: Element): List<Element> =
+        el.select("img") + el.select("noscript").flatMap { noscriptImages(it) }
+
+    private fun noscriptImages(noscript: Element): List<Element> {
+        if (noscript.select("img").isNotEmpty()) return noscript.select("img")
+        val html = noscript.data().ifBlank { noscript.html() }
+        if (!html.contains("<img", ignoreCase = true)) return emptyList()
+        return Jsoup.parseBodyFragment(html, noscript.baseUri()).select("img")
     }
 
     private fun imageUrl(el: Element): String {

@@ -405,8 +405,27 @@ public class OlympusXYZ extends HttpSource {
         SManga manga = SManga.Companion.create();
         manga.setUrl(str(item, "id"));
         manga.setTitle(str(item, "name").trim());
-        manga.setThumbnail_url(str(item, "cover"));
+        manga.setThumbnail_url(cover(str(item, "cover")));
         return manga;
+    }
+
+    /**
+     * Desde diciembre de 2026 la API da las portadas como ruta relativa
+     * ("/img/120/….webp"), servida por el propio sitio. Se completa con el
+     * dominio y se usa el tamaño de 240 px en lugar del de 120.
+     */
+    static String cover(String url) {
+        if (url.isEmpty() || url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+        }
+        if (url.startsWith("//")) {
+            return "https:" + url;
+        }
+        String path = url.startsWith("/") ? url : "/" + url;
+        if (path.startsWith("/img/120/")) {
+            path = "/img/240/" + path.substring("/img/120/".length());
+        }
+        return BASE + path;
     }
 
     static JsonObject json(Response response) {
