@@ -19,7 +19,7 @@ class ManhwaShot : HttpSource() {
 
     override val lang = "es"
 
-    override val baseUrl = "https://manhwashot.lat"
+    override val baseUrl = "https://manhwashots.com"
 
     override val supportsLatest = false
 
