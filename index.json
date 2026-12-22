@@ -20,17 +20,35 @@
   {
     "name": "Tachiyomi: ManhwaShot",
     "pkg": "eu.kanade.tachiyomi.extension.es.manhwashot",
-    "apk": "tachiyomi-es.manhwashot-v1.4.4.apk",
+    "apk": "tachiyomi-es.manhwashot-v1.4.5.apk",
     "lang": "es",
-    "code": 4,
-    "version": "1.4.4",
+    "code": 5,
+    "version": "1.4.5",
     "nsfw": 1,
     "sources": [
       {
         "name": "ManhwaShot",
         "lang": "es",
         "id": "6396464356141656797",
-        "baseUrl": "https://manhwashots.com",
+        "baseUrl": "https://manhwashox.org",
+        "versionId": 1
+      }
+    ]
+  },
+  {
+    "name": "Tachiyomi: ManhwaWeb",
+    "pkg": "eu.kanade.tachiyomi.extension.es.manhwaweb",
+    "apk": "tachiyomi-es.manhwaweb-v1.4.1.apk",
+    "lang": "es",
+    "code": 1,
+    "version": "1.4.1",
+    "nsfw": 1,
+    "sources": [
+      {
+        "name": "ManhwaWeb",
+        "lang": "es",
+        "id": "5943212552955476721",
+        "baseUrl": "https://manhwaweb.com",
         "versionId": 1
       }
     ]

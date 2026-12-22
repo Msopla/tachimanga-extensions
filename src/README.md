@@ -1,11 +1,12 @@
 # Código fuente de las extensiones
 
-El código de las tres extensiones está en esta carpeta. Se reconstruyó a partir de los APK publicados, porque el código original se había perdido:
+El código de las extensiones está en esta carpeta. Se reconstruyó a partir de los APK publicados, porque el código original se había perdido:
 
 | Carpeta | Lenguaje | Incluye en el APK |
 |---|---|---|
-| `src/manhwashot/` | Kotlin | — |
+| `src/manhwashot/` | Kotlin | minimal-json 0.9.5 |
 | `src/lectorxd/` | Kotlin | minimal-json 0.9.5 |
+| `src/manhwaweb/` | Kotlin | minimal-json 0.9.5 |
 | `src/olympusxyz/` | Java | Gson 2.10.1 |
 
 Comprobaciones de la reconstrucción:
@@ -22,12 +23,14 @@ Cada extensión tiene en su carpeta:
 
 Los stubs de la API de extensiones y las herramientas comunes están en `src/common/`.
 
+Para crear una extensión nueva, `src/common/tools/new_base.py` genera su manifiesto y su `resources.arsc` a partir de los de otra, cambiando el paquete, la clase y el nombre (así se creó `src/manhwaweb/base/`).
+
 ## Compilar
 
 No hace falta el SDK de Android: basta con JDK 17 o superior, Maven y Python 3. El script descarga de Maven Central el compilador de Kotlin, OkHttp, Jsoup, RxJava y `dx` en `src/.tools/`, que está ignorado por git:
 
 ```bash
-KEYSTORE=/ruta/<extension>-firma.p12 KEYSTORE_PASS=... ./src/build.sh <manhwashot|lectorxd|olympusxyz>
+KEYSTORE=/ruta/<extension>-firma.p12 KEYSTORE_PASS=... ./src/build.sh <manhwashot|manhwaweb|lectorxd|olympusxyz>
 ```
 
 El APK resultante queda en `apk/`.

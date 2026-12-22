@@ -63,6 +63,7 @@ object ProtectedPages {
         Request.Builder()
             .url("$baseUrl/api/pg/urls/")
             .headers(headers)
+            .header("Referer", "$baseUrl/")
             .header("Accept", "application/json")
             .post("{\"postId\":$postId,\"chapter\":$chapter}".toRequestBody(JSON))
             .build()
@@ -71,6 +72,7 @@ object ProtectedPages {
         Request.Builder()
             .url("$baseUrl/api/pg/seen/")
             .headers(headers)
+            .header("Referer", "$baseUrl/")
             .post("{\"postId\":${ref.postId},\"chapter\":${ref.chapter},\"idx\":$idx}".toRequestBody(JSON))
             .build()
 
@@ -103,7 +105,8 @@ object ProtectedPages {
     }
 
     class Interceptor(
-        private val baseUrl: String,
+        /** Dominio actual del sitio (puede cambiar si el sitio se muda). */
+        private val origin: () -> String,
         private val headers: () -> Headers,
     ) : okhttp3.Interceptor {
 
@@ -128,7 +131,7 @@ object ProtectedPages {
 
             fun refresh(): Boolean {
                 val fresh = runCatching {
-                    parseUrls(chain.proceed(urlsRequest(baseUrl, headers(), ref.postId, ref.chapter)), baseUrl)
+                    parseUrls(chain.proceed(urlsRequest(origin(), headers(), ref.postId, ref.chapter)), origin())
                 }.getOrElse { error ->
                     if (error.message == SESSION_EXPIRED) throw IOException(SESSION_EXPIRED)
                     return false
@@ -153,7 +156,7 @@ object ProtectedPages {
                     response.close()
                     attempt++
                     runCatching {
-                        chain.proceed(seenRequest(baseUrl, headers(), ref, maxOf(0, ref.index - 1))).close()
+                        chain.proceed(seenRequest(origin(), headers(), ref, maxOf(0, ref.index - 1))).close()
                     }
                     Thread.sleep(1_500L * attempt)
                     continue
