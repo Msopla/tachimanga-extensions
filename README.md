@@ -1,6 +1,6 @@
 # Extensiones de Msopla para Tachimanga
 
-Extensiones en español de **LectorXD, ManhwaShot y Olympus XYZ** para Tachimanga.
+Extensiones en español de **LectorXD, ManhwaShot, ManhwaWeb y Olympus XYZ** para Tachimanga.
 
 ## Cómo añadir el repositorio a Tachimanga
 
@@ -23,19 +23,17 @@ Guías oficiales de Tachimanga: [añadir un repositorio](https://tachimanga.app/
 | Extensión | Página | Versión | APK |
 |---|---|---|---|
 | LectorXD | [lectorxd.com](https://lectorxd.com) | 1.4.4 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.lectorxd-v1.4.4.apk) |
-| ManhwaShot | [manhwashots.com](https://manhwashots.com) | 1.4.4 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.manhwashot-v1.4.4.apk) |
+| ManhwaShot | [manhwashox.org](https://manhwashox.org) | 1.4.5 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.manhwashot-v1.4.5.apk) |
+| ManhwaWeb | [manhwaweb.com](https://manhwaweb.com) | 1.4.1 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.manhwaweb-v1.4.1.apk) |
 | Olympus XYZ | [olympusxyz.com](https://olympusxyz.com) | 1.4.2 | [Descargar](https://raw.githubusercontent.com/Msopla/tachimanga-extensions/main/apk/tachiyomi-es.olympusxyz-v1.4.2.apk) |
 
 ## Última actualización
 
-- **ManhwaShot 1.4.4:**
-  - la página se mudó de manhwashot.lat a **manhwashots.com** y cambió su formato; la extensión vuelve a cargar el catálogo, la búsqueda, las fichas, los capítulos (con su fecha real) y las páginas;
-  - los capítulos que piden cuenta aparecen marcados con 🔒 y los exclusivos VIP con 👑;
-  - para leer los que piden cuenta, inicia sesión en la web desde el botón **WebView**. La sesión del dominio anterior no sirve: hay que volver a entrar.
-- **LectorXD 1.4.4:** vuelven a verse las portadas del catálogo y de la búsqueda (la página cambió cómo carga las imágenes).
-- **Olympus XYZ 1.4.2:** vuelven a verse las portadas (la página empezó a entregarlas sin el dominio). Los capítulos siguen leyéndose igual.
+- **ManhwaWeb 1.4.1 (nueva):** catálogo por popularidad, búsqueda, últimos capítulos, fichas con autor, géneros y estado, lista completa de capítulos con fecha y grupo traductor, y lector. Instálala desde **Explorar → Extensiones** tras refrescar la lista.
+- **ManhwaShot 1.4.5:** la página se mudó otra vez, ahora a **manhwashox.org**. La extensión usa el dominio nuevo y, si vuelve a mudarse, sigue la redirección también para los capítulos que piden cuenta. Si lees capítulos con sesión, vuelve a iniciar sesión en **WebView** (la sesión del dominio anterior no sirve).
+- **LectorXD 1.4.4** y **Olympus XYZ 1.4.2:** sin cambios; siguen funcionando.
 
-Para actualizar, en **Explorar → Extensiones** desliza hacia abajo y pulsa **Actualizar** en cada una. LectorXD y Olympus XYZ llevan una firma nueva: si Tachimanga no deja actualizarlas, desinstálalas e instálalas otra vez (la biblioteca se conserva).
+Para actualizar, en **Explorar → Extensiones** desliza hacia abajo y pulsa **Actualizar**.
 
 Si una página pide verificación de Cloudflare o iniciar sesión, ábrela con el botón **WebView** de Tachimanga, complétala y vuelve a cargar.
 

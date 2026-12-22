@@ -2,7 +2,7 @@
 # Compila una extensión de este repositorio sin Android SDK.
 #
 # Uso:
-#   KEYSTORE=/ruta/clave.p12 KEYSTORE_PASS=... ./src/build.sh <manhwashot|lectorxd|olympusxyz>
+#   KEYSTORE=/ruta/clave.p12 KEYSTORE_PASS=... ./src/build.sh <manhwashot|manhwaweb|lectorxd|olympusxyz>
 #
 # Cada extensión tiene en src/<nombre>/:
 #   ext.conf         versión, paquete y nombre de la firma
@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-EXT=${1:?Indica la extensión: manhwashot, lectorxd u olympusxyz}
+EXT=${1:?Indica la extensión: manhwashot, manhwaweb, lectorxd u olympusxyz}
 [ -f "$EXT/ext.conf" ] || { echo "No existe $EXT/ext.conf" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$EXT/ext.conf"

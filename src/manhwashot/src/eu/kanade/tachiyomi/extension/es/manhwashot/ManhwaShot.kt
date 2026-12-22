@@ -19,18 +19,28 @@ class ManhwaShot : HttpSource() {
 
     override val lang = "es"
 
-    override val baseUrl = "https://manhwashots.com"
+    override val baseUrl = "https://manhwashox.org"
 
     override val supportsLatest = false
 
     // Mismo cliente que la 1.4.1 (comparte cookies con el WebView de la app),
     // más el interceptor de páginas protegidas.
     override val client: OkHttpClient = network.cloudflareClient.newBuilder()
-        .addInterceptor(ProtectedPages.Interceptor(baseUrl) { headers })
+        .addInterceptor(ProtectedPages.Interceptor({ origin }) { headers })
         .build()
 
     override fun headersBuilder(): Headers.Builder = super.headersBuilder()
         .add("Referer", "$baseUrl/")
+
+    /**
+     * Dominio real del sitio. ManhwaShot cambia de dominio a menudo (manhwashot.lat →
+     * manhwashots.com → manhwashox.org) y redirige el antiguo con un 301. OkHttp sigue
+     * esas redirecciones en las páginas, pero no en las llamadas POST de las páginas
+     * protegidas; por eso se recuerda el dominio final de la última respuesta y se usa
+     * para la API. Así una mudanza futura no rompe la extensión.
+     */
+    @Volatile
+    private var origin: String = baseUrl
 
     // ===== Catálogo =====
 
@@ -128,17 +138,17 @@ class ManhwaShot : HttpSource() {
             ?: throw IllegalArgumentException(NO_IMAGES)
 
         // 2) Lista de imágenes dentro de los datos del lector.
-        val listed = data.images.filter { it.isNotBlank() }.map { ProtectedPages.absolute(baseUrl, it) }
+        val listed = data.images.filter { it.isNotBlank() }.map { ProtectedPages.absolute(origin, it) }
         if (listed.isNotEmpty()) return listed.mapIndexed { i, url -> Page(i, "", url) }
 
         // 3) Páginas protegidas (usuario con sesión).
         if ((data.pgUrls.isNotEmpty() || data.pgCount > 0) && data.postId > 0 && data.num.isNotEmpty()) {
             val pages = if (data.pgUrls.isNotEmpty()) {
-                ProtectedPages.Urls(data.pgUrls.map { ProtectedPages.absolute(baseUrl, it) }, data.pgKey)
+                ProtectedPages.Urls(data.pgUrls.map { ProtectedPages.absolute(origin, it) }, data.pgKey)
             } else {
                 ProtectedPages.parseUrls(
-                    client.newCall(ProtectedPages.urlsRequest(baseUrl, headers, data.postId, data.num)).execute(),
-                    baseUrl,
+                    client.newCall(ProtectedPages.urlsRequest(origin, headers, data.postId, data.num)).execute(),
+                    origin,
                 )
             }
             return pages.urls.mapIndexed { i, url ->
@@ -154,17 +164,17 @@ class ManhwaShot : HttpSource() {
 
     private fun readerPages(data: InitialData.Reader): List<Page> {
         // 1) Capítulo libre: imágenes directas.
-        val images = data.images.map { ProtectedPages.absolute(baseUrl, it) }
+        val images = data.images.map { ProtectedPages.absolute(origin, it) }
         if (images.isNotEmpty()) return images.mapIndexed { i, url -> Page(i, "", url) }
 
         // 2) Páginas protegidas (usuario con sesión).
         if ((data.pgUrls.isNotEmpty() || data.pgCount > 0) && data.postId > 0 && data.num.isNotEmpty()) {
             val pages = if (data.pgUrls.isNotEmpty()) {
-                ProtectedPages.Urls(data.pgUrls.map { ProtectedPages.absolute(baseUrl, it) }, data.pgKey)
+                ProtectedPages.Urls(data.pgUrls.map { ProtectedPages.absolute(origin, it) }, data.pgKey)
             } else {
                 ProtectedPages.parseUrls(
-                    client.newCall(ProtectedPages.urlsRequest(baseUrl, headers, data.postId, data.num)).execute(),
-                    baseUrl,
+                    client.newCall(ProtectedPages.urlsRequest(origin, headers, data.postId, data.num)).execute(),
+                    origin,
                 )
             }
             return pages.urls.mapIndexed { i, url ->
@@ -197,8 +207,12 @@ class ManhwaShot : HttpSource() {
 
     private fun get(url: String): Request = Request.Builder().url(url).headers(headers).get().build()
 
-    private fun html(response: Response): String =
-        response.body?.string() ?: throw IllegalStateException("Respuesta vacía.")
+    private fun html(response: Response): String {
+        val url = response.request.url
+        val defaultPort = if (url.scheme == "https") 443 else 80
+        origin = "${url.scheme}://${url.host}" + if (url.port != defaultPort) ":${url.port}" else ""
+        return response.body?.string() ?: throw IllegalStateException("Respuesta vacía.")
+    }
 
     /**
      * Si la página trae el JSON pero de otro tipo (p. ej. "not-found"), o es la
