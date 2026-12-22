@@ -105,6 +105,10 @@ class ManhwaWeb : HttpSource() {
 
     override fun mangaDetailsRequest(manga: SManga): Request = api("/manhwa/see/" + seriesId(manga.url))
 
+    // Por defecto la app pide los capítulos a baseUrl + manga.url (la página web, que es
+    // HTML). Los capítulos vienen en la misma respuesta JSON de la ficha.
+    override fun chapterListRequest(manga: SManga): Request = mangaDetailsRequest(manga)
+
     override fun mangaDetailsParse(response: Response): SManga {
         val d = json(response)
         require(d.str("real_id").isNotEmpty() || d.str("_id").isNotEmpty()) { "ManhwaWeb no encontró esta serie." }
